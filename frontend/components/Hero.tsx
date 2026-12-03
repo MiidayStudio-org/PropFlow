@@ -1,234 +1,487 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Layers, Sparkles, TrendingUp } from "./icons";
-import { useStats, formatINR } from "@/lib/api";
+import {
+  Sparkles,
+  Search,
+  Clock,
+  Zap,
+  Users,
+  Building2,
+  Calendar,
+  Plus,
+  Layers,
+} from "./icons";
+import { useStats, useProperties, useLeads, formatINR } from "@/lib/api";
+import { Bob, ScrollFloat } from "./motion/primitives";
 
 export function Hero() {
   const shouldReduceMotion = useReducedMotion();
+  const [activeView, setActiveView] = useState<"list" | "kanban" | "calendar" | "grid">("kanban");
   const { data: stats } = useStats();
+  const { properties } = useProperties();
+  const { leads } = useLeads();
 
-  const pipelineDisplay = stats?.activePipeline && stats.activePipeline > 0 ? formatINR(stats.activePipeline) : "14.8 Cr+";
-  const propertiesDisplay = stats?.scrapedProperties && stats.scrapedProperties > 0 ? `${stats.scrapedProperties}+` : "1.24K+";
-  const accuracyDisplay = stats?.matchAccuracyPct && stats.matchAccuracyPct > 0 ? `${stats.matchAccuracyPct}%` : "98.4%";
+  const totalProperties = stats?.scrapedProperties || properties.length || 0;
+  const activeLeadsCount = stats?.activeLeads || leads.length || 0;
+
+  // Build 3 Kanban columns from live API data (with tidy fallback structure when empty)
+  const col1Cards =
+    leads.length > 0
+      ? leads.slice(0, 2).map((l) => ({
+          id: l.id,
+          tag: l.intent === "High" ? "High Priority" : "Active Lead",
+          tagStyle:
+            l.intent === "High"
+              ? "bg-[#FF7A45]/15 text-[#FF9B71] border-[#FF7A45]/30"
+              : "bg-zinc-800 text-zinc-300 border-white/10",
+          title: `${l.name} — ${l.bhk}`,
+          desc: `Looking in ${l.location} • Budget ${l.budget}`,
+          meta: `${l.matchScore}% Match`,
+        }))
+      : [
+          {
+            id: "k1",
+            tag: "New Lead",
+            tagStyle: "bg-[#FF7A45]/15 text-[#FF9B71] border-[#FF7A45]/30",
+            title: "2 BHK Requirement — Dombivli",
+            desc: "Pre-approved buyer seeking ready possession near station.",
+            meta: "Live Sync",
+          },
+          {
+            id: "k2",
+            tag: "Inbound",
+            tagStyle: "bg-zinc-800 text-zinc-300 border-white/10",
+            title: "3 BHK Sea View Inquiry",
+            desc: "Captured via portal webhook & enriched automatically.",
+            meta: "Pending Match",
+          },
+        ];
+
+  const col2Cards =
+    properties.length > 0
+      ? properties.slice(0, 2).map((p) => ({
+          id: p.id,
+          tag: p.sourcePortal || "Scraped",
+          tagStyle: "bg-amber-500/15 text-amber-300 border-amber-500/25",
+          title: p.title,
+          desc: `${p.location} • ${p.type} • ${p.price}`,
+          meta: `${p.matchCount} Matches`,
+        }))
+      : [
+          {
+            id: "k3",
+            tag: "Housing.com",
+            tagStyle: "bg-amber-500/15 text-amber-300 border-amber-500/25",
+            title: "Lodha Palava Lakeshore Greens",
+            desc: "Dombivli East • 2 BHK (720 SqFt) • ₹85 L",
+            meta: "96% Match",
+          },
+          {
+            id: "k4",
+            tag: "99acres",
+            tagStyle: "bg-zinc-800 text-zinc-300 border-white/10",
+            title: "Raymond Realty TenX Habitat",
+            desc: "Thane West • 2 BHK Premium • ₹1.40 Cr",
+            meta: "92% Match",
+          },
+        ];
+
+  const col3Cards = [
+    {
+      id: "k5",
+      tag: "Confirmed",
+      tagStyle: "bg-emerald-500/15 text-emerald-300 border-emerald-500/25",
+      title: "Weekend Site Walkthrough",
+      desc: "WhatsApp location pin & brochure dispatched automatically.",
+      meta: "Sunday 11:30 AM",
+    },
+    {
+      id: "k6",
+      tag: "Deal Room",
+      tagStyle: "bg-[#FF7A45]/15 text-[#FF9B71] border-[#FF7A45]/30",
+      title: "Negotiation & Commission Guard",
+      desc: "2.0% brokerage locked • Token agreement ready.",
+      meta: stats?.activePipeline ? formatINR(stats.activePipeline) : "Active Pipeline",
+    },
+  ];
 
   return (
-    <section className="relative min-h-[720px] lg:min-h-screen w-full bg-[#000000] overflow-hidden flex flex-col justify-between pt-28 sm:pt-36 pb-10 sm:pb-14 select-none">
-      {/* 1. ARCHITECTURAL DAYLIGHT BACKGROUND */}
-      <div className="absolute inset-0 pointer-events-none -z-0">
-        <img
-          src="/images/hero-bg-daylight.jpg"
-          alt="PropFlow Architecture"
-          className="w-full h-full object-cover object-[20%_center] md:object-[30%_center] lg:object-center"
-        />
-        {/* Smooth bottom fade into deep black for the stats bar */}
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none" />
-      </div>
+    <section className="relative pt-32 sm:pt-40 pb-20 bg-[#070708] text-white overflow-hidden select-none">
+      {/* 1. TOP DOWNWARD WARM ORANGE SPOTLIGHT CONE */}
+      <div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[780px] h-[480px] pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 55% at 50% 0%, rgba(255, 118, 60, 0.24) 0%, rgba(255, 118, 60, 0.08) 45%, transparent 80%)",
+        }}
+      />
 
-      {/* 2. HOTSPOT 1: TOP-LEFT ("SCRAPE LISTINGS FROM MULTIPLE SOURCES.") */}
-      <div className="hidden xl:block absolute top-[16%] left-[4.5%] 2xl:left-[6%] z-20 pointer-events-none">
-        <motion.div
-          initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="flex items-center gap-3 relative"
-        >
-          {/* Yellow Icon Box with Line attached directly to its bottom center */}
-          <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-lg bg-[#F5C238] text-black flex items-center justify-center shadow-xs">
-              <Layers size={18} className="stroke-[2.4]" />
-            </div>
+      {/* 2. SUBTLE ARCHITECTURAL GRID OVERLAY (MASKED RADIALLY) */}
+      <div
+        className="absolute inset-x-0 top-0 h-[620px] pointer-events-none opacity-60"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)",
+          backgroundSize: "72px 72px",
+          maskImage: "radial-gradient(ellipse 65% 75% at 50% 25%, black 20%, transparent 80%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 65% 75% at 50% 25%, black 20%, transparent 80%)",
+        }}
+      />
 
-            {/* Connecting L-Line & White Square Dot matching mockup */}
-            <svg
-              className="overflow-visible absolute top-full left-1/2 -translate-x-[0.5px] pointer-events-none"
-              width="250"
-              height="160"
-            >
-              <path
-                d="M 0 0 L 0 135 L 210 135"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="1.5"
-                strokeLinecap="square"
-              />
-              <rect
-                x="206"
-                y="131"
-                width="8"
-                height="8"
-                fill="#FFFFFF"
-              />
-            </svg>
-          </div>
-
-          <div className="text-[10px] sm:text-[11px] font-black text-[#111111] uppercase tracking-wider leading-[1.25]">
-            SCRAPE<br />
-            LISTINGS FROM<br />
-            MULTIPLE SOURCES.
-          </div>
-        </motion.div>
-      </div>
-
-      {/* 3. HOTSPOT 2: CENTER-LEFT ("AI LEAD MATCHING & DEAL INSIGHTS.") */}
-      <div className="hidden xl:block absolute top-[16%] left-[28%] 2xl:left-[29%] z-20 pointer-events-none">
-        <motion.div
-          initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.35 }}
-          className="flex items-center gap-3 relative"
-        >
-          <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-lg bg-[#F5C238] text-black flex items-center justify-center shadow-xs">
-              <Sparkles size={18} className="stroke-[2.4]" />
-            </div>
-
-            {/* Connecting Line & Glowing White Square */}
-            <svg
-              className="overflow-visible absolute top-full left-1/2 -translate-x-[0.5px] pointer-events-none"
-              width="70"
-              height="250"
-            >
-              <path
-                d="M 0 0 L 0 215 L 25 215"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="1.5"
-                strokeLinecap="square"
-              />
-              <rect
-                x="21"
-                y="211"
-                width="8"
-                height="8"
-                fill="#FFFFFF"
-              />
-            </svg>
-          </div>
-
-          <div className="text-[10px] sm:text-[11px] font-black text-[#111111] uppercase tracking-wider leading-[1.25]">
-            AI LEAD<br />
-            MATCHING<br />
-            & DEAL INSIGHTS.
-          </div>
-        </motion.div>
-      </div>
-
-      {/* 4. HOTSPOT 3: RIGHT ("UNIFIED CRM & PIPELINE MANAGEMENT.") - POSITIONED SAFELY BELOW HEADLINE */}
-      <div className="hidden xl:block absolute top-[58%] 2xl:top-[60%] right-[5%] 2xl:right-[8%] z-20 pointer-events-none">
-        <motion.div
-          initial={{ opacity: shouldReduceMotion ? 1 : 0, x: shouldReduceMotion ? 0 : 8 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-          className="flex items-center gap-3 relative"
-        >
-          <div className="relative shrink-0">
-            <div className="w-9 h-9 rounded-lg bg-[#F5C238] text-black flex items-center justify-center shadow-xs">
-              <TrendingUp size={18} className="stroke-[2.4]" />
-            </div>
-
-            {/* Connecting Line pointing left to concrete horizontal ledge */}
-            <svg
-              className="overflow-visible absolute top-1/2 right-full pointer-events-none -translate-y-1/2"
-              width="170"
-              height="24"
-            >
-              <path
-                d="M 170 12 L 0 12"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="1.5"
-                strokeLinecap="square"
-              />
-              <rect
-                x="-4"
-                y="8"
-                width="8"
-                height="8"
-                fill="#FFFFFF"
-              />
-            </svg>
-          </div>
-
-          <div className="text-[10px] sm:text-[11px] font-black text-[#111111] uppercase tracking-wider leading-[1.25]">
-            UNIFIED CRM<br />
-            & PIPELINE<br />
-            MANAGEMENT.
-          </div>
-        </motion.div>
-      </div>
-
-      {/* 5. MAIN HEADLINE & CONTENT (RIGHT COLUMN - POSITIONED OVER CLEAR SKY) */}
-      <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-12 relative z-10 flex flex-col lg:flex-row justify-between items-start pt-2 sm:pt-6 mb-auto">
-        {/* Left Spacer ensuring headline stays strictly on the right side over bright sky */}
-        <div className="hidden lg:block lg:w-[52%] xl:w-[54%] 2xl:w-[56%] pointer-events-none" />
-
-        {/* Right Main Copy */}
-        <div className="w-full lg:w-[48%] xl:w-[46%] 2xl:w-[44%] flex flex-col items-start">
-          {/* Top Tag: Vertical Yellow Bar + Uppercase Tag */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        {/* 3. TOP HERO HEADER */}
+        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
           <motion.div
-            initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : -8 }}
+            initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="flex items-center gap-2 mb-3 sm:mb-4"
+            transition={{ duration: 0.45 }}
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-300 tracking-wide mb-3"
           >
-            <span className="w-1.5 h-4 sm:h-4.5 bg-[#F5C238] rounded-xs inline-block shrink-0" />
-            <span className="text-[11px] sm:text-xs font-bold tracking-widest text-[#111111] uppercase font-sans">
-              AI-POWERED REAL ESTATE OPERATING SYSTEM
-            </span>
+            <Sparkles size={12} className="text-[#FF8452]" />
+            <span>New AI Features</span>
           </motion.div>
 
-          {/* Big Bold All-Caps Headline in crisp high-contrast */}
           <motion.h1
-            initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 12 }}
+            initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-[42px] xl:text-[50px] 2xl:text-[56px] font-black text-[#111111] tracking-[-0.035em] leading-[1.0] font-hero uppercase select-none"
-            style={{
-              fontFamily: 'var(--font-inter), var(--font-sans), "Inter", "Plus Jakarta Sans", sans-serif',
-            }}
+            transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+            className="text-6xl sm:text-7xl md:text-[86px] font-bold tracking-[-0.03em] leading-[1.02] bg-gradient-to-b from-[#FFE0CC] via-[#FA9F73] to-[#E6632E] bg-clip-text text-transparent pb-2 font-sans"
           >
-            <span className="block whitespace-nowrap">PROPFLOW</span>
-            <span className="block mt-1 sm:mt-1.5 whitespace-nowrap">THE AI CRM FOR</span>
-            <span className="block mt-1 sm:mt-1.5 whitespace-nowrap">
-              MODERN REAL ESTATE
-              <span className="inline-block w-[0.16em] h-[0.16em] rounded-full bg-[#F5C238] ml-[0.12em] align-middle mb-[0.06em]" />
-            </span>
+            PropFlow
           </motion.h1>
+
+          <motion.p
+            initial={{ opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.16 }}
+            className="mt-3 text-sm sm:text-[15px] text-zinc-400 font-normal leading-relaxed max-w-md mx-auto"
+          >
+            Prioritize What Matters — Streamline Your Property Workflow and Focus on What Drives Closings!
+          </motion.p>
         </div>
-      </div>
 
-      {/* 6. BOTTOM TELEMETRY STATS ROW (AGAINST SOLID BLACK BAR) */}
-      <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 w-full relative z-10 pt-16 sm:pt-20">
-        <div className="inline-flex flex-wrap sm:flex-nowrap items-center gap-6 sm:gap-10">
-          {/* Stat 1 */}
-          <div className="sm:border-r sm:border-white/20 sm:pr-8 lg:pr-12">
-            <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight block">
-              {pipelineDisplay}
-            </span>
-            <span className="text-[10px] sm:text-[11px] text-neutral-400 font-bold tracking-widest uppercase mt-1 block">
-              ACTIVE PIPELINE
-            </span>
+        {/* 4. INTERACTIVE KANBAN / CRM DASHBOARD MOCKUP WITH FLOATING CHIPS */}
+        <div className="relative max-w-5xl mx-auto mt-6">
+          {/* Warm Orange Ambient Glow Behind & Beneath Mockup */}
+          <div
+            className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-[80%] h-[280px] rounded-full blur-[90px] pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(255, 115, 55, 0.28) 0%, rgba(233, 91, 36, 0.1) 50%, transparent 80%)",
+            }}
+          />
+
+          {/* Floating Chip 1: Top-Left */}
+          <div className="hidden lg:block absolute -top-5 -left-6 z-30">
+            <Bob delay={0} distance={6} duration={3.6}>
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#141416]/95 border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-xs font-medium text-zinc-200 backdrop-blur-md">
+                <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#FF8452]">
+                  <Clock size={11} />
+                </span>
+                <span>MatchScore™ Tracking</span>
+              </div>
+            </Bob>
           </div>
 
-          {/* Stat 2 */}
-          <div className="sm:border-r sm:border-white/20 sm:pr-8 lg:pr-12">
-            <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight block">
-              {propertiesDisplay}
-            </span>
-            <span className="text-[10px] sm:text-[11px] text-neutral-400 font-bold tracking-widest uppercase mt-1 block">
-              SCRAPED PROPERTIES
-            </span>
+          {/* Floating Chip 2: Bottom-Left */}
+          <div className="hidden lg:block absolute bottom-12 -left-10 z-30">
+            <Bob delay={0.6} distance={6} duration={4.0}>
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#141416]/95 border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-xs font-medium text-zinc-200 backdrop-blur-md">
+                <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-[#FF8452]">
+                  <Zap size={11} />
+                </span>
+                <span>Real-Time Collaboration</span>
+              </div>
+            </Bob>
           </div>
 
-          {/* Stat 3 */}
-          <div>
-            <span className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight block">
-              {accuracyDisplay}
+          {/* Floating Chip 3: Middle-Right */}
+          <div className="hidden lg:block absolute top-1/2 -right-8 z-30">
+            <Bob delay={0.3} distance={6} duration={3.8}>
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#141416]/95 border border-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-xs font-medium text-zinc-200 backdrop-blur-md">
+                <span className="w-5 h-5 rounded-full bg-[#FF8452]/20 flex items-center justify-center text-[#FF8452]">
+                  <Sparkles size={11} />
+                </span>
+                <span>AI Integration</span>
+              </div>
+            </Bob>
+          </div>
+
+          {/* Main Dashboard Product Window */}
+          <ScrollFloat offset={14}>
+            <div className="relative rounded-2xl bg-[#101012]/95 border border-white/[0.09] shadow-[0_28px_90px_rgba(0,0,0,0.85)] overflow-hidden backdrop-blur-md">
+              {/* Top Window Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/[0.07] bg-[#131316]">
+                <div className="flex items-center gap-3 text-xs">
+                  <div className="flex items-center gap-2 font-semibold text-white">
+                    <span className="w-5 h-5 rounded-md bg-white text-[#070708] flex items-center justify-center font-bold text-[10px]">
+                      P
+                    </span>
+                    <span>PropFlow</span>
+                  </div>
+                  <span className="text-zinc-600 hidden sm:inline">/</span>
+                  <span className="text-zinc-400 hidden sm:inline">Maharashtra</span>
+                  <span className="text-zinc-600 hidden sm:inline">/</span>
+                  <span className="text-zinc-200 font-medium hidden sm:inline">Active Pipeline</span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="flex -space-x-2">
+                    <img
+                      src="/images/michael.jpg"
+                      alt="Agent"
+                      className="w-6 h-6 rounded-full object-cover border border-[#131316]"
+                    />
+                    <img
+                      src="/images/sophia.jpg"
+                      alt="Agent"
+                      className="w-6 h-6 rounded-full object-cover border border-[#131316]"
+                    />
+                    <img
+                      src="/images/emily.jpg"
+                      alt="Agent"
+                      className="w-6 h-6 rounded-full object-cover border border-[#131316]"
+                    />
+                  </div>
+                  <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1A1A1E] border border-white/[0.06] text-[11px] text-zinc-400">
+                    <Search size={11} />
+                    <span>Search</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mockup Body: Left Sidebar + Right Board */}
+              <div className="grid grid-cols-1 md:grid-cols-12 min-h-[400px]">
+                {/* Left Mockup Sidebar */}
+                <div className="hidden md:flex md:col-span-3 lg:col-span-2 flex-col justify-between border-r border-white/[0.06] bg-[#0D0D0F] p-3.5 text-[11px] text-zinc-400">
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 px-2 py-1.5 rounded-md text-zinc-300 hover:bg-white/5">
+                        <Search size={12} /> <span>Search</span>
+                      </div>
+                      <div className="flex items-center justify-between px-2 py-1.5 rounded-md bg-white/[0.06] text-white font-medium">
+                        <span className="flex items-center gap-2">
+                          <Users size={12} className="text-[#FF8452]" /> Leads
+                        </span>
+                        <span className="text-[10px] text-zinc-400">{activeLeadsCount}</span>
+                      </div>
+                      <div className="flex items-center justify-between px-2 py-1.5 rounded-md text-zinc-400 hover:bg-white/5">
+                        <span className="flex items-center gap-2">
+                          <Building2 size={12} /> Properties
+                        </span>
+                        <span className="text-[10px] text-zinc-500">{totalProperties}</span>
+                      </div>
+                      <div className="flex items-center gap-2 px-2 py-1.5 rounded-md text-zinc-400 hover:bg-white/5">
+                        <Calendar size={12} /> <span>Site Visits</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="px-2 text-[10px] uppercase tracking-wider text-zinc-500 font-semibold mb-1.5">
+                        Markets
+                      </div>
+                      <div className="space-y-1">
+                        <div className="px-2 py-1 rounded-md text-zinc-200 bg-white/[0.04] flex items-center gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#FF8452]" />
+                          Dombivli East
+                        </div>
+                        <div className="px-2 py-1 rounded-md text-zinc-400 flex items-center gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />
+                          Thane West
+                        </div>
+                        <div className="px-2 py-1 rounded-md text-zinc-400 flex items-center gap-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-zinc-600" />
+                          Worli & Pune
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <a
+                    href="/dashboard"
+                    className="mt-4 block text-center py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-zinc-200 font-medium transition-colors"
+                  >
+                    Open Full CRM →
+                  </a>
+                </div>
+
+                {/* Right Mockup Main Board */}
+                <div className="md:col-span-9 lg:col-span-10 p-4 sm:p-5 bg-[#101012]">
+                  {/* Board Title & Controls */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                      <h2 className="text-base sm:text-lg font-semibold text-white">
+                        Deal Pipeline
+                      </h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <div className="flex items-center bg-[#18181B] border border-white/[0.07] rounded-lg p-0.5">
+                        {(["list", "kanban", "calendar", "grid"] as const).map((view) => (
+                          <button
+                            key={view}
+                            type="button"
+                            onClick={() => setActiveView(view)}
+                            className={`px-2.5 py-1 rounded-md capitalize transition-colors cursor-pointer ${
+                              activeView === view
+                                ? "bg-white/10 text-white font-medium"
+                                : "text-zinc-400 hover:text-zinc-200"
+                            }`}
+                          >
+                            {view}
+                          </button>
+                        ))}
+                      </div>
+
+                      <span className="px-2.5 py-1 rounded-md bg-gradient-to-r from-[#FF8452] to-[#E95B24] text-white font-semibold">
+                        Filter (3)
+                      </span>
+                      <a
+                        href="/dashboard"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/[0.07] hover:bg-white/10 text-zinc-200 font-medium"
+                      >
+                        <Plus size={11} />
+                        <span>Add Lead</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* 3-Column Kanban Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    {/* Column 1 */}
+                    <div className="rounded-xl bg-[#151518]/80 border border-white/[0.06] p-3 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs font-medium text-zinc-300 pb-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-zinc-400" />
+                          New Leads
+                        </span>
+                        <span className="text-[10px] text-zinc-500">{col1Cards.length}</span>
+                      </div>
+                      {col1Cards.map((card) => (
+                        <div
+                          key={card.id}
+                          className="p-3 rounded-lg bg-[#1B1B1F] border border-white/[0.06] space-y-2 hover:border-[#FF7A45]/40 transition-colors"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${card.tagStyle}`}
+                            >
+                              {card.tag}
+                            </span>
+                            <span className="text-[10px] text-zinc-400 font-medium">
+                              {card.meta}
+                            </span>
+                          </div>
+                          <h3 className="text-xs font-semibold text-white line-clamp-1">
+                            {card.title}
+                          </h3>
+                          <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
+                            {card.desc}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Column 2 */}
+                    <div className="rounded-xl bg-[#151518]/80 border border-white/[0.06] p-3 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs font-medium text-zinc-300 pb-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-[#FF8452]" />
+                          Scraped & Matched
+                        </span>
+                        <span className="text-[10px] text-zinc-500">{col2Cards.length}</span>
+                      </div>
+                      {col2Cards.map((card) => (
+                        <div
+                          key={card.id}
+                          className="p-3 rounded-lg bg-[#1B1B1F] border border-white/[0.06] space-y-2 hover:border-[#FF7A45]/40 transition-colors"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${card.tagStyle}`}
+                            >
+                              {card.tag}
+                            </span>
+                            <span className="text-[10px] text-[#FF8452] font-semibold">
+                              {card.meta}
+                            </span>
+                          </div>
+                          <h3 className="text-xs font-semibold text-white line-clamp-1">
+                            {card.title}
+                          </h3>
+                          <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
+                            {card.desc}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Column 3 */}
+                    <div className="rounded-xl bg-[#151518]/80 border border-white/[0.06] p-3 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs font-medium text-zinc-300 pb-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                          Site Visits & Closing
+                        </span>
+                        <span className="text-[10px] text-zinc-500">{col3Cards.length}</span>
+                      </div>
+                      {col3Cards.map((card) => (
+                        <div
+                          key={card.id}
+                          className="p-3 rounded-lg bg-[#1B1B1F] border border-white/[0.06] space-y-2 hover:border-[#FF7A45]/40 transition-colors"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${card.tagStyle}`}
+                            >
+                              {card.tag}
+                            </span>
+                            <span className="text-[10px] text-zinc-400 font-medium">
+                              {card.meta}
+                            </span>
+                          </div>
+                          <h3 className="text-xs font-semibold text-white line-clamp-1">
+                            {card.title}
+                          </h3>
+                          <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
+                            {card.desc}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </ScrollFloat>
+        </div>
+
+        {/* 5. TRUSTED BY LOGO STRIP */}
+        <div className="mt-16 sm:mt-20 text-center">
+          <p className="text-[11px] uppercase tracking-widest text-zinc-500 font-medium mb-7">
+            Trusted by modern real estate teams & portals
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-14 text-zinc-500">
+            <span className="text-sm sm:text-base font-bold tracking-tight opacity-70 hover:opacity-100 transition-opacity flex items-center gap-1.5">
+              <Layers size={15} /> 99acres
             </span>
-            <span className="text-[10px] sm:text-[11px] text-neutral-400 font-bold tracking-widest uppercase mt-1 block">
-              MATCH ACCURACY
+            <span className="text-sm sm:text-base font-extrabold tracking-widest uppercase opacity-65 hover:opacity-100 transition-opacity">
+              HOUSING
+            </span>
+            <span className="text-sm sm:text-base font-bold italic opacity-65 hover:opacity-100 transition-opacity">
+              MagicBricks
+            </span>
+            <span className="text-sm sm:text-base font-semibold tracking-widest uppercase opacity-65 hover:opacity-100 transition-opacity">
+              LODHA
+            </span>
+            <span className="text-sm sm:text-base font-bold tracking-tight opacity-65 hover:opacity-100 transition-opacity">
+              Godrej
+            </span>
+            <span className="text-sm sm:text-base font-semibold tracking-wider opacity-65 hover:opacity-100 transition-opacity">
+              RUSTOMJEE
             </span>
           </div>
         </div>
